@@ -481,13 +481,27 @@ class HFTokenizer:
             return self._clips_tokenize(texts, context_length)
         else:
             # Standard tokenization
-            input_ids = self.tokenizer(
-                texts,
-                return_tensors='pt',
-                max_length=context_length,
-                padding='max_length',
-                truncation=True,
-            ).input_ids
+            try:
+                input_ids = self.tokenizer(
+                    texts,
+                    return_tensors='pt',
+                    max_length=context_length,
+                    padding='max_length',
+                    truncation=True,
+                ).input_ids
+            except AttributeError:
+                # transformers v5: GemmaTokenizer routes batch inputs through
+                # batch_encode_plus which no longer exists in TokenizersBackend.
+                input_ids = torch.cat([
+                    self.tokenizer(
+                        t,
+                        return_tensors='pt',
+                        max_length=context_length,
+                        padding='max_length',
+                        truncation=True,
+                    ).input_ids
+                    for t in texts
+                ], dim=0)
 
             if self.strip_sep_token:
                 input_ids = torch.where(
@@ -611,11 +625,25 @@ class SigLipTokenizer:
         assert context_length, 'Please set a valid context length in class init or call.'
 
         texts = [canonicalize_text(basic_clean(text)) for text in texts]
-        output = self.tokenizer(
-            texts,
-            return_tensors='pt',
-            max_length=context_length,
-            padding='max_length',
-            truncation=True,
-        )
-        return output.input_ids
+        try:
+            output = self.tokenizer(
+                texts,
+                return_tensors='pt',
+                max_length=context_length,
+                padding='max_length',
+                truncation=True,
+            )
+            return output.input_ids
+        except AttributeError:
+            # transformers v5: GemmaTokenizer routes batch inputs through
+            # batch_encode_plus which no longer exists in TokenizersBackend.
+            return torch.cat([
+                self.tokenizer(
+                    t,
+                    return_tensors='pt',
+                    max_length=context_length,
+                    padding='max_length',
+                    truncation=True,
+                ).input_ids
+                for t in texts
+            ], dim=0)
