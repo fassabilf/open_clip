@@ -1,0 +1,20 @@
+{
+    "embed_dim": 512,
+    "vision_cfg": {
+        "image_size": 224,
+        "layers": 12,
+        "width": 192,
+        "patch_size": 16
+    },
+    "text_cfg": {
+        "context_length": 64,
+        "vocab_size": 256000,
+        "hf_tokenizer_name": "/project/lt200394-thllmV/multilingual-clip-kd/open_clip/pretrained/siglip2",
+        "tokenizer_kwargs": {"clean": "canonicalize"},
+        "width": 384,
+        "heads": 6,
+        "layers": 12,
+        "no_causal_mask": true,
+        "pool_type": "last"
+    }
+}
